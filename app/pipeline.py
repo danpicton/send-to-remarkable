@@ -33,6 +33,7 @@ async def run_worker(
             memory_mb=settings.worker_memory_mb,
             timeout=settings.conversion_timeout,
             max_document_bytes=settings.max_document_bytes,
+            fetch_timeout=settings.fetch_timeout,
             max_article_chars=settings.max_article_chars,
         )
         (directory / "options.json").write_text(json.dumps(options))

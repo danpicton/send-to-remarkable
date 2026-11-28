@@ -113,7 +113,12 @@ class PublicFetcher:
         self.timeout = timeout
         self.max_redirects = max_redirects
 
-    async def fetch(self, value: str) -> FetchedPage:
+    async def fetch(self, value: str, *, image: bool = False) -> FetchedPage:
+        types = (
+            ("image/jpeg", "image/png", "image/webp", "image/gif")
+            if image
+            else ("text/html", "application/xhtml+xml")
+        )
         url = validate_url(value)
         medium_url = None
         resolver = PublicResolver()
@@ -129,11 +134,11 @@ class PublicFetcher:
                     headers={
                         "User-Agent": "SendToRemarkable/0.1",
                         "Accept-Encoding": "identity",
-                        "Accept": "text/html,application/xhtml+xml",
+                        "Accept": ",".join(types),
                     },
                 ) as session:
                     for hop in range(self.max_redirects + 1):
-                        if is_medium_url(url):
+                        if not image and is_medium_url(url):
                             medium_url = str(url)
                             url = validate_url(FREEDIUM_URL + medium_url)
                         async with session.get(url, allow_redirects=False) as response:
@@ -151,7 +156,9 @@ class PublicFetcher:
                                     f"The website returned HTTP {response.status}.",
                                     422,
                                 )
-                            if response.content_type not in ("text/html", "application/xhtml+xml"):
+                            if response.content_type not in types:
+                                if image:
+                                    raise AppError("not_image", "Unsupported image format.", 422)
                                 raise AppError(
                                     "not_html", "The URL must point to an HTML article.", 422
                                 )

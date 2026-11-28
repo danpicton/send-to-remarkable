@@ -6,16 +6,18 @@ library, background queue, or persistent storage. Use uv and a committed lockfil
 The first vertical slice is safe fetching: HTTP(S), standard ports, public unicast
 addresses only. An aiohttp resolver validates *all* DNS answers at connection time
 and gives those addresses directly to the connector; numeric URLs are checked too.
-Each redirect is checked anew. No environment proxies, cookies, automatic redirects,
-or secondary resource downloads. Compressed responses are rejected initially to
-avoid decompression bombs. Bounds apply to bytes, redirects and total fetch time.
+Each redirect is checked anew. No environment proxies, cookies, or automatic
+redirects. Compressed responses are rejected initially to avoid decompression bombs.
+Bounds apply to bytes, redirects and total fetch time.
 
 Extraction accepts fetched HTML through an extractor protocol; Trafilatura returns
 metadata and semantic content, followed by an HTML allowlist. Renderers separately
-produce PDF with WeasyPrint and EPUB with EbookLib. Images are omitted. PDF fetching
-is denied, including local files and data URIs. Untrusted parsing/rendering runs in
-a short-lived subprocess with a wall deadline and Linux memory/CPU/file limits.
-A non-queuing concurrency gate bounds work; temporary directories are cleaned up.
+produce PDF with WeasyPrint and EPUB with EbookLib. During conversion, the worker
+retrieves selected inline images through the same public fetcher with byte, count
+and time limits. It resizes and re-encodes raster images for embedding. PDF
+rendering can access only these in-memory assets. Untrusted parsing/rendering runs
+in a short-lived subprocess with a wall deadline and Linux memory/CPU/file limits. A
+non-queuing concurrency gate bounds work; temporary directories are cleaned up.
 
 The browser first converts and receives a file, then optionally uploads that same
 file via a multipart /api/send request. This intentionally refines the proposed
