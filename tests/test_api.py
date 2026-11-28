@@ -73,6 +73,13 @@ async def test_convert_returns_attachment_without_cache(client, app):
     assert "secret" not in response.headers
 
 
+async def test_unsupported_pdf_font_size(client):
+    response = await client.post(
+        "/api/convert", json={"url": "https://example.org", "pdf_font_size": 9}
+    )
+    assert response.status_code == 422
+
+
 async def test_typed_validation_does_not_echo_payload(client):
     response = await client.post("/api/convert", json={"url": "secret", "format": "exe"})
     assert response.status_code == 422
@@ -130,6 +137,35 @@ async def test_unexpected_errors_are_safe_json(app):
     assert response.json()["error"]["code"] == "internal_error"
     assert "secret" not in response.text
     assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("size", [10, 11, 12])
+async def test_pdf_text_size_reaches_rendered_article(client, app, size):
+    import io
+    from pathlib import Path
+
+    from pypdf import PdfReader
+
+    from app.extraction.fetch import FetchedPage
+
+    url = "https://example.org/story"
+    app.state.pipeline.fetcher.fetch = AsyncMock(
+        return_value=FetchedPage(
+            (Path(__file__).parent / "fixtures/article.html").read_bytes(), url
+        )
+    )
+    response = await client.post("/api/convert", json={"url": url, "pdf_font_size": size})
+    assert response.status_code == 200
+    sizes = {}
+
+    def record(text, transform, text_matrix, font, font_size):
+        if text.strip():
+            sizes[text.strip()] = font_size * transform[0]
+
+    PdfReader(io.BytesIO(response.content)).pages[0].extract_text(visitor_text=record)
+    assert sizes["The quiet garden"] == pytest.approx(size * 22 / 12, abs=0.01)
+    paragraph = next(text for text in sizes if text.startswith("A garden offers"))
+    assert sizes[paragraph] == pytest.approx(size, abs=0.01)
 
 
 async def test_fixture_to_download_then_mock_cloud(client, app):
@@ -236,7 +272,7 @@ async def test_title_and_unicode_filename_round_trip(client, app, title):
         "/api/convert", json={"url": "https://example.org", "title": title}
     )
     assert response.status_code == 200
-    app.state.pipeline.process.assert_awaited_once_with("https://example.org", "pdf", title)
+    app.state.pipeline.process.assert_awaited_once_with("https://example.org", "pdf", title, 12)
     assert f"filename*=UTF-8''{quote(filename, safe='')}" in response.headers["content-disposition"]
     cloud = AsyncMock()
     cloud.upload.return_value = UploadResult(id="id", name=filename)

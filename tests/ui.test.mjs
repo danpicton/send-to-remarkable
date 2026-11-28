@@ -297,7 +297,9 @@ test('confirmation waits for delivery, previews the original PDF, and returns to
   let finishSend;
   let format = 'pdf';
   let uploads = 0;
-  globalThis.fetch = async path => {
+  let conversion;
+  globalThis.fetch = async (path, options) => {
+    if (path === '/api/convert') conversion = JSON.parse(options.body);
     if (path === '/api/auth/session') return Response.json({enabled: false});
     if (path === '/api/config') return Response.json({base_url: 'https://reader.example'});
     if (path === '/api/folders') return Response.json({folders: [{id: '', path: '/'}]});
@@ -315,10 +317,14 @@ test('confirmation waits for delivery, previews the original PDF, and returns to
   await new Promise(resolve => setTimeout(resolve, 0));
   element('url').value = 'https://example.org/story';
   element('title').value = 'Garden';
+  assert.equal(element('pdf-size-section').hidden, false);
+  element('pdfFontSize').value = '11';
+  element('pdfFontSize').listeners.change();
   const submitted = element('article-form').listeners.submit({preventDefault() {}});
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(element('confirmation').hidden, true, 'upload is still pending');
   assert.equal(element('article-form').hidden, false);
+  assert.equal(conversion.pdf_font_size, 11);
   finishSend(Response.json({id: 'uploaded'}));
   await submitted;
   assert.equal(element('confirmation').hidden, false);
@@ -354,6 +360,9 @@ test('confirmation waits for delivery, previews the original PDF, and returns to
   element('delivery').listeners.change();
   element('url').value = 'https://example.org/next';
   await element('article-form').listeners.submit({preventDefault() {}});
+  assert.equal(element('pdf-size-section').hidden, true);
+  assert.equal(conversion.pdf_font_size, undefined);
+  assert.equal(element('pdfFontSize').value, '11');
   assert.equal(uploads, 1);
   assert.equal(element('confirmation-title').textContent, 'Your article is ready');
   assert.equal(element('document-format').textContent, 'EPUB');

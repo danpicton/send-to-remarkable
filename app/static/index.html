@@ -40,6 +40,14 @@
       <p id="title-hint" class="hint">Edit the title, or leave blank to use the page title automatically.</p>
       <div class="row">
         <div><label for="format">Format</label><select id="format" name="format"><option value="pdf">PDF · fixed pages</option><option value="epub">EPUB · reflowable</option></select></div>
+        <div id="pdf-size-section">
+          <label for="pdfFontSize">PDF text size</label>
+          <select id="pdfFontSize" name="pdfFontSize">
+            <option value="10">10 pt</option>
+            <option value="11">11 pt</option>
+            <option value="12" selected>12 pt</option>
+          </select>
+        </div>
         <div><label for="delivery">Delivery</label><select id="delivery" name="delivery"><option value="send">Send to reMarkable</option><option value="download">Download locally</option></select></div>
       </div>
       <div id="folder-section">

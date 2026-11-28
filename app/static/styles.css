@@ -11,7 +11,7 @@ label { display: block; font-size: .85rem; font-weight: 600; margin: 0 0 7px; }
 input, select, button { font: inherit; }
 input, select { width: 100%; border: 1px solid #c9cec4; border-radius: 8px; background: #fffefa; color: inherit; padding: 12px; min-height: 48px; }
 input { margin-bottom: 20px; }
-.row { display: grid; grid-template-columns: 1fr 1.35fr; gap: 14px; margin-bottom: 20px; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); gap: 14px; margin-bottom: 20px; }
 .row > div { min-width: 0; }
 select { font-size: .9rem; }
 .label-row { display: flex; align-items: baseline; justify-content: space-between; }

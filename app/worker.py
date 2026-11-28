@@ -35,7 +35,7 @@ def main():
         if options["format"]:
             from app.conversion.documents import convert
 
-            document = convert(article, options["format"])
+            document = convert(article, options["format"], options["pdf_font_size"])
             if len(document.data) > options["max_document_bytes"]:
                 raise AppError(
                     "document_too_large", "The generated document exceeds the size limit.", 413

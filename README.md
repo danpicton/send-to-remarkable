@@ -38,7 +38,7 @@ reverse proxy or the built-in session login. Use Linux for the resource-limited 
 1. Paste a public HTTP(S) article URL.
 2. The **Article title** loads automatically. Edit it if needed, or click
    **Restore page title** to undo your edits. Leaving it blank uses the page title automatically.
-3. Choose PDF (A5 pages, serif text, metadata and page numbers) or EPUB (reflowable
+3. Choose PDF (A5 pages, 10, 11, or 12 pt serif text, metadata and page numbers) or EPUB (reflowable
    XHTML, metadata and navigation).
 4. Choose **Send to reMarkable** and a destination, or **Download locally**.
 5. Press the action button. After conversion a download link remains available,
@@ -50,7 +50,7 @@ accents and punctuation; path separators and control characters become spaces,
 straight double quotes become typographic double quotes, and names are limited to
 180 UTF-8 bytes plus the extension. Titles are not saved as browser preferences.
 
-Format, delivery mode and folder are stored only in this browser's `localStorage`.
+Format, PDF text size (default 12 pt), delivery mode and folder are stored only in this browser's `localStorage`.
 Other devices have independent preferences. URLs and article contents are not
 stored there. If a successful folder refresh shows that the saved folder was
 deleted, it selects root and updates the preference. A connection failure does
@@ -211,7 +211,7 @@ For POSTs send `Origin: <the configured public origin matching the request Host>
 | `GET /api/folders` | `{"folders":[{"id":"","name":"Root","path":"/","parent":""},…]}` |
 | `GET /api/freedium/status` | Authenticated availability check: `{"available":true}` if the Freedium homepage responds successfully |
 | `POST /api/extract` | JSON `{"url":"https://…"}` → sanitised HTML and article metadata |
-| `POST /api/convert` | JSON `{"url":"https://…","format":"pdf","title":"Optional title"}` → attachment bytes |
+| `POST /api/convert` | JSON `{"url":"https://…","format":"pdf","pdf_font_size":11,"title":"Optional title"}` → attachment bytes |
 | `POST /api/send` | Multipart `file` (PDF/EPUB) and `folder` (ID, empty for root) → `{"id":"…","name":"…"}` |
 
 The send endpoint accepts an already converted file. This avoids doing conversion
