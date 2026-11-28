@@ -56,11 +56,11 @@ class Extractor(Protocol):
     def extract(self, content: bytes, url: str) -> Article: ...
 
 
-def sanitize_html(value: str, base_url: str) -> str:
+def sanitize_html(value: str, base_url: str, *, images: bool = False) -> str:
     clean = nh3.clean(
         value,
-        tags=TAGS,
-        attributes={"a": {"href", "title"}},
+        tags=TAGS | {"img"} if images else TAGS,
+        attributes={"a": {"href", "title"}, "img": {"src", "alt"}},
         url_schemes={"http", "https"},
         link_rel=None,
         clean_content_tags={"script", "style", "iframe", "object", "svg", "math"},
@@ -79,7 +79,7 @@ def sanitize_html(value: str, base_url: str) -> str:
 
 
 class TrafilaturaExtractor:
-    def extract(self, content: bytes, url: str) -> Article:
+    def extract(self, content: bytes, url: str, *, images: bool = False) -> Article:
         tree = load_html(content)
         page_title = " ".join(tree.xpath("string(//title)").split()) if tree is not None else ""
         host = (urlsplit(url).hostname or "").rstrip(".").lower()
@@ -104,7 +104,7 @@ class TrafilaturaExtractor:
             output_format="html",
             include_comments=False,
             include_tables=True,
-            include_images=False,
+            include_images=images,
             include_formatting=True,
             include_links=True,
             with_metadata=True,
@@ -132,13 +132,15 @@ class TrafilaturaExtractor:
             elif node.tag == "ref":
                 node.tag = "a"
                 node.set("href", node.get("target", ""))
+            elif node.tag == "graphic":
+                node.tag = "img"
             elif node.tag == "lb":
                 node.tag = "br"
             elif node.tag == "row":
                 node.tag = "tr"
             elif node.tag == "cell":
                 node.tag = "th" if node.get("role") == "head" else "td"
-        cleaned = sanitize_html(etree.tostring(body, encoding="unicode"), url)
+        cleaned = sanitize_html(etree.tostring(body, encoding="unicode"), url, images=images)
         if len("".join(html.fromstring(cleaned).itertext()).strip()) < 100:
             raise AppError("extraction_failed", "No readable article was found on this page.", 422)
         return Article(

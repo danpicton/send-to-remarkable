@@ -1,5 +1,6 @@
 """One bounded extraction/conversion job, executed by pipeline.py, never a server."""
 
+import asyncio
 import json
 import math
 import resource
@@ -22,7 +23,7 @@ def main():
 
     try:
         article = TrafilaturaExtractor().extract(
-            (directory / "source.html").read_bytes(), options["url"]
+            (directory / "source.html").read_bytes(), options["url"], images=bool(options["format"])
         )
         if len(article.html) > options["max_article_chars"]:
             raise AppError(
@@ -34,8 +35,12 @@ def main():
         result = {"article": article.model_dump()}
         if options["format"]:
             from app.conversion.documents import convert
+            from app.extraction.images import fetch_images
 
-            document = convert(article, options["format"], options["pdf_font_size"])
+            images = asyncio.run(
+                fetch_images(article, min(options["fetch_timeout"], options["timeout"] / 3))
+            )
+            document = convert(article, options["format"], options["pdf_font_size"], images)
             if len(document.data) > options["max_document_bytes"]:
                 raise AppError(
                     "document_too_large", "The generated document exceeds the size limit.", 413

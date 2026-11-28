@@ -5,6 +5,7 @@ from uuid import uuid4
 from ebooklib import epub
 from lxml import etree, html
 from weasyprint import HTML
+from weasyprint.urls import URLFetcher, URLFetcherResponse
 
 from app.document import Document
 from app.extraction.article import Article, sanitize_html
@@ -25,16 +26,32 @@ header { border-bottom: 1px solid #aaa; margin-bottom: 1.5em; padding-bottom: .7
 blockquote { border-left: 2px solid #888; margin: 1em 0; padding-left: 1em; }
 li { margin-bottom: .35em; } pre { white-space: pre-wrap; } code { overflow-wrap: anywhere; }
 table { border-collapse: collapse; width: 100%; font-size: .85em; }
+img { max-width: 100%; max-height: 160mm; object-fit: contain; }
 td, th { border: 1px solid #aaa; padding: .3em; overflow-wrap: anywhere; }
 """
 
 
-def deny_resource(url, *args, **kwargs):
-    raise ValueError("Document resources are disabled")
+class ImageFetcher(URLFetcher):
+    def __init__(self, assets: dict[str, bytes]):
+        super().__init__()
+        self.assets = assets
+
+    def fetch(self, url, headers=None):
+        if url not in self.assets:
+            raise ValueError("Unknown document resource")
+        return URLFetcherResponse(url, self.assets[url], {"Content-Type": "image/jpeg"})
 
 
-def article_body(article: Article) -> str:
-    content = html.fromstring(sanitize_html(article.html, article.url))
+def article_body(article: Article, paths: dict[str, str] | None = None) -> str:
+    content = html.fromstring(sanitize_html(article.html, article.url, images=True))
+    for node in content.iter("img"):
+        path = (paths or {}).get(node.get("src"))
+        if path:
+            node.set("src", path)
+        else:
+            node.tag = "span"
+            node.text = node.get("alt", "")
+            node.attrib.clear()
     heading = content.find(".//h1")
     if heading is not None and " ".join(heading.text_content().split()) == " ".join(
         article.title.split()
@@ -49,8 +66,14 @@ def article_body(article: Article) -> str:
     )
 
 
-def convert(article: Article, format: str, pdf_font_size: int = 12) -> Document:
-    body = article_body(article)
+def convert(
+    article: Article, format: str, pdf_font_size: int = 12, images: dict[str, bytes] | None = None
+) -> Document:
+    images = images or {}
+    prefix = "asset:" if format == "pdf" else "images/"
+    paths = {src: f"{prefix}{i}.jpg" for i, src in enumerate(images)}
+    assets = {paths[src]: data for src, data in images.items()}
+    body = article_body(article, paths)
     if format == "pdf":
         if pdf_font_size not in (10, 11, 12):
             raise ValueError("Unsupported PDF text size")
@@ -61,7 +84,7 @@ def convert(article: Article, format: str, pdf_font_size: int = 12) -> Document:
             f"<style>html {{ font-size: {pdf_font_size}pt; }}{CSS}</style></head>"
             f"<body>{body}</body></html>"
         )
-        data = HTML(string=markup, url_fetcher=deny_resource).write_pdf()
+        data = HTML(string=markup, url_fetcher=ImageFetcher(assets)).write_pdf()
         mime = "application/pdf"
     elif format == "epub":
         book = epub.EpubBook()
@@ -82,11 +105,14 @@ def convert(article: Article, format: str, pdf_font_size: int = 12) -> Document:
             file_name="style.css",
             media_type="text/css",
             content=b"body { line-height: 1.5; } p { margin: 0 0 .8em; } "
+            b"img { max-width: 100%; height: auto; } "
             b"blockquote { margin: 1em; } a { overflow-wrap: anywhere; }",
         )
         chapter.add_item(style)
         book.add_item(style)
         book.add_item(chapter)
+        for path, data in assets.items():
+            book.add_item(epub.EpubItem(file_name=path, media_type="image/jpeg", content=data))
         book.toc = (epub.Link("article.xhtml", article.title, "article"),)
         book.spine = ["nav", chapter]
         book.add_item(epub.EpubNcx())

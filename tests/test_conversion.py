@@ -5,7 +5,7 @@ from xml.etree import ElementTree as ET
 import pytest
 from pypdf import PdfReader
 
-from app.conversion.documents import convert, deny_resource, safe_filename
+from app.conversion.documents import ImageFetcher, convert, safe_filename
 from app.extraction.article import Article
 
 
@@ -53,7 +53,7 @@ def test_epub_container_navigation_and_xhtml(article):
 )
 def test_renderer_cannot_fetch_resources(url):
     with pytest.raises(ValueError):
-        deny_resource(url)
+        ImageFetcher({})(url)
 
 
 def test_safe_filenames():

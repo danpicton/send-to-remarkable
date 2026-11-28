@@ -255,10 +255,10 @@ Additional protections:
 - Five-redirect, download-size, total-time and read-time limits. Requests advertise
   `Accept-Encoding: identity`; compressed responses are rejected in v1, avoiding
   decompression bombs. Sites that insist on compression currently fail clearly.
-- HTML allowlist removes scripts, handlers, styles, frames, SVG, images and other
-  embedded resources. Metadata is escaped. WeasyPrint's resource fetcher denies
-  **all** external, local-file and data-URI requests. Links remain clickable, but
-  nothing follows them while processing. Review links before opening them.
+- HTML allowlist removes scripts, handlers, styles, frames, SVG and other active
+  content. Only validated inline raster images are embedded. Metadata is escaped.
+  WeasyPrint's resource fetcher denies **all** external, local-file and data-URI requests.
+  Links remain clickable, but nothing follows them while processing. Review links before opening them.
 - Parsing/rendering runs in a terminable subprocess with address-space, CPU and
   file-size limits. The subprocess does not inherit cloud credentials. No queue;
   admission limits, small JSON bodies and bounded multipart bodies limit work.
@@ -407,10 +407,11 @@ mocks are not a substitute for that integration check.
 - **PWA not installable:** check HTTPS trust, manifest/icons, proxy redirects and
   DevTools → Application. A local hostname over plain HTTP is not sufficient.
 
-Images are deliberately omitted. A future image stage belongs between extraction
-and generation: fetch through the same public resolver, bound decoded pixels/bytes,
-reject SVG/active types, re-encode validated raster data, and supply only those
-in-memory assets to the renderer. A future Playwright extractor must have equivalent
+PDF and EPUB embed inline images from the extracted article for offline reading.
+Each conversion tries up to eight distinct images through the public fetcher. JPEG,
+PNG, GIF and WebP inputs are limited to 2 MiB and 8 megapixels each. The worker
+resizes them to fit within 1600 × 1600 pixels and embeds a single JPEG frame.
+Skipped images retain their alt text when available. A future Playwright extractor must have equivalent
 network isolation for every browser request; simply navigating a validated URL is
 not sufficient. The `Extractor` protocol allows alternatives without changing API
 handlers. No browser engine or separate Readability service is required for v1.
