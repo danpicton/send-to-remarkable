@@ -9,9 +9,9 @@ function memory() {
 
 test('preferences persist on one device without leaking to another', () => {
   const a = memory(), b = memory();
-  savePreferences(a, {format: 'epub', folder: 'science', delivery: 'download', url: 'secret'});
-  assert.deepEqual(loadPreferences(a), {format: 'epub', folder: 'science', delivery: 'download'});
-  assert.deepEqual(loadPreferences(b), {format: 'pdf', folder: '', delivery: 'send'});
+  savePreferences(a, {format: 'epub', pdfFontSize: '11', folder: 'science', delivery: 'download', url: 'secret'});
+  assert.deepEqual(loadPreferences(a), {format: 'epub', pdfFontSize: '11', folder: 'science', delivery: 'download'});
+  assert.deepEqual(loadPreferences(b), {format: 'pdf', pdfFontSize: '12', folder: '', delivery: 'send'});
   assert.ok(!a.getItem('remarkable.preferences.v1').includes('secret'));
 });
 

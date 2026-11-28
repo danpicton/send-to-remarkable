@@ -28,6 +28,7 @@ STATIC = Path(__file__).parent / "static"
 class ConvertRequest(BaseModel):
     url: str = Field(min_length=8, max_length=4096)
     format: Literal["pdf", "epub"] = "pdf"
+    pdf_font_size: Literal[10, 11, 12] = 12
     title: str | None = Field(default=None, max_length=500)
 
 
@@ -115,7 +116,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {
                 "error": {
                     "code": "validation_error",
-                    "message": "Check the URL, title (up to 500 characters), and selected format.",
+                    "message": (
+                        "Check the URL, title (up to 500 characters), format, "
+                        "and PDF text size (10, 11, or 12 pt)."
+                    ),
                 }
             },
             status_code=422,
@@ -182,7 +186,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/convert")
     async def convert(payload: ConvertRequest):
-        _, document = await app.state.pipeline.process(payload.url, payload.format, payload.title)
+        _, document = await app.state.pipeline.process(
+            payload.url, payload.format, payload.title, payload.pdf_font_size
+        )
         return Response(
             document.data,
             media_type=document.media_type,

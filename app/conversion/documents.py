@@ -15,8 +15,9 @@ CSS = """
   @bottom-center { content: counter(page); font-size: 9pt; color: #555; }
 }
 body { font-family: "DejaVu Serif", Georgia, serif;
-  font-size: 12pt; line-height: 1.5; color: #111; }
-h1 { font-size: 22pt; line-height: 1.2; } h2 { font-size: 17pt; } h3 { font-size: 14pt; }
+  line-height: 1.5; color: #111; }
+h1 { font-size: 1.833333rem; line-height: 1.2; }
+h2 { font-size: 1.416667rem; } h3 { font-size: 1.166667rem; }
 h1, h2, h3, h4 { break-after: avoid; } p { margin: 0 0 .8em; orphans: 3; widows: 3; }
 a { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
 .byline, .source { font-family: sans-serif; font-size: 9pt; color: #444; }
@@ -48,14 +49,17 @@ def article_body(article: Article) -> str:
     )
 
 
-def convert(article: Article, format: str) -> Document:
+def convert(article: Article, format: str, pdf_font_size: int = 12) -> Document:
     body = article_body(article)
     if format == "pdf":
+        if pdf_font_size not in (10, 11, 12):
+            raise ValueError("Unsupported PDF text size")
         markup = (
             f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
             f'<title>{escape(article.title)}</title><meta name="author" '
             f'content="{escape(article.author or "", quote=True)}">'
-            f"<style>{CSS}</style></head><body>{body}</body></html>"
+            f"<style>html {{ font-size: {pdf_font_size}pt; }}{CSS}</style></head>"
+            f"<body>{body}</body></html>"
         )
         data = HTML(string=markup, url_fetcher=deny_resource).write_pdf()
         mime = "application/pdf"

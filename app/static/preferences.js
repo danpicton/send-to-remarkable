@@ -1,9 +1,10 @@
 const KEY = 'remarkable.preferences.v1';
-const defaults = {format: 'pdf', folder: '', delivery: 'send'};
+const defaults = {format: 'pdf', pdfFontSize: '12', folder: '', delivery: 'send'};
 
 function normalize(value = {}) {
   return {
     format: ['pdf', 'epub'].includes(value?.format) ? value.format : defaults.format,
+    pdfFontSize: ['10', '11', '12'].includes(value?.pdfFontSize) ? value.pdfFontSize : defaults.pdfFontSize,
     folder: typeof value?.folder === 'string' && value.folder.length <= 128 ? value.folder : '',
     delivery: ['send', 'download'].includes(value?.delivery) ? value.delivery : defaults.delivery,
   };

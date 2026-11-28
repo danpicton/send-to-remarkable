@@ -1,4 +1,4 @@
-const CACHE = 'remarkable-shell-v7';
+const CACHE = 'remarkable-shell-v8';
 // Installation metadata must reach the network so browsers see manifest/icon updates.
 const SHELL = ['/', '/app.js', '/preferences.js', '/styles.css', '/icon.svg'];
 

@@ -111,6 +111,7 @@ $('send-another').addEventListener('click', () => {
 
 
 $('format').value = prefs.format;
+$('pdfFontSize').value = prefs.pdfFontSize;
 $('delivery').value = prefs.delivery;
 $('url').value = sharedURL(location.search);
 // Avoid retaining the shared article in the address bar/history for subsequent navigation.
@@ -121,13 +122,14 @@ function status(message, kind = '') {
   $('status').dataset.kind = kind;
 }
 function controls() {
-  for (const id of ['url', 'title', 'page-title', 'format', 'delivery', 'submit']) $(id).disabled = busy;
+  for (const id of ['url', 'title', 'page-title', 'format', 'pdfFontSize', 'delivery', 'submit']) $(id).disabled = busy;
+  $('pdf-size-section').hidden = prefs.format !== 'pdf';
   $('folder-section').hidden = prefs.delivery === 'download';
   $('folder').disabled = busy || loadingFolders || !hasFolders;
   $('refresh').disabled = busy || loadingFolders;
   $('submit').textContent = busy ? 'Working…' : prefs.delivery === 'send' ? 'Send to reMarkable' : 'Create download';
 }
-for (const id of ['format', 'delivery', 'folder']) {
+for (const id of ['format', 'pdfFontSize', 'delivery', 'folder']) {
   $(id).addEventListener('change', () => {
     prefs[id] = $(id).value;
     savePreferences(storage, prefs);
@@ -236,7 +238,10 @@ $('article-form').addEventListener('submit', async event => {
     status('Extracting the article and preparing your document…');
     const response = await api('/api/convert', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({url: $('url').value.trim(), format: prefs.format, title: $('title').value.trim() || null}),
+      body: JSON.stringify({
+        url: $('url').value.trim(), format: prefs.format, title: $('title').value.trim() || null,
+        ...(prefs.format === 'pdf' && {pdf_font_size: Number(prefs.pdfFontSize)}),
+      }),
     });
     const expectedType = prefs.format === 'pdf' ? 'application/pdf' : 'application/epub+zip';
     if (response.headers.get('Content-Type')?.split(';')[0] !== expectedType) {

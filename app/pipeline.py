@@ -12,7 +12,11 @@ from app.extraction.fetch import FetchedPage, PublicFetcher
 
 
 async def run_worker(
-    page: FetchedPage, format: str | None, settings: Settings, title: str | None = None
+    page: FetchedPage,
+    format: str | None,
+    settings: Settings,
+    title: str | None = None,
+    pdf_font_size: int = 12,
 ):
     # Importing the light document value class must not import WeasyPrint in the API process.
     from app.document import Document
@@ -25,6 +29,7 @@ async def run_worker(
             url=page.url,
             format=format,
             title=title,
+            pdf_font_size=pdf_font_size,
             memory_mb=settings.worker_memory_mb,
             timeout=settings.conversion_timeout,
             max_document_bytes=settings.max_document_bytes,
@@ -85,7 +90,9 @@ class Pipeline:
         finally:
             self.active -= 1
 
-    async def process(self, url: str, format: str | None, title: str | None = None):
+    async def process(
+        self, url: str, format: str | None, title: str | None = None, pdf_font_size: int = 12
+    ):
         async with self.slot():
             page = await self.fetcher.fetch(url)
-            return await run_worker(page, format, self.settings, title)
+            return await run_worker(page, format, self.settings, title, pdf_font_size)
