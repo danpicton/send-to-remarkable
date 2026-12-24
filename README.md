@@ -303,10 +303,11 @@ tags such as `v0.2.0-rc.1` publish only the prerelease and commit tags; they do 
 move `latest` or `0.2`. Only tag-push events publish; manual workflow runs validate
 without publishing. Publish stable tags in release order, because a stable tag
 updates `latest`. Use a version or image digest in Kubernetes for reproducibility.
+Published versions are never overwritten: the workflow stops if the version exists.
 
 The workflow uses GitHub's built-in `GITHUB_TOKEN` with `packages: write` only in
 the publish job; no personal access token or repository secret is needed. Actions
-are pinned to commits, with monthly Dependabot updates. On the first publish,
+are pinned to commits. On the first publish,
 GHCR may create a private package even for a public repository. In the package's
 settings, set visibility to public if you want anonymous pulls; otherwise configure
 your cluster's image pull credentials. The image's source label links it to the
@@ -341,6 +342,23 @@ NodePort/LoadBalancer exposure. For cloud TLS with a private CA, mount its PEM f
 and set `RMFAKECLOUD_CA_BUNDLE`; leave verification on. Plain HTTP cloud traffic is
 only appropriate on a trusted cluster network. Verify network policy permits the
 actual configured cloud address; the example uses rmfakecloud port 3000.
+
+### Updates and vulnerability scanning
+
+Dependabot checks GitHub Actions, Python packages and container images weekly.
+Base images are pinned by digest, so their rebuilds arrive as pull requests too.
+Python stays on 3.12 until you change it in `Dockerfile` and `.python-version`.
+
+Trivy fails a pull request if its image has HIGH or CRITICAL vulnerabilities that
+have a fix. A [weekly scan](.github/workflows/scan-published.yml) applies the same
+rule to the published `latest`; if it fails, merge any pending updates and release
+a new version. To scan a local build:
+
+```sh
+docker build -t send-to-remarkable:scan .
+docker save -o image.tar send-to-remarkable:scan
+scripts/scan-image.sh image.tar
+```
 
 ## Tests and manual verification
 
