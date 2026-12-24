@@ -57,6 +57,8 @@ jobs:
           context: .
           load: true
           tags: send-to-remarkable:test
+          # Always reinstall Debian packages, so cached layers cannot hide fixes.
+          no-cache-filters: runtime
           cache-from: type=gha,scope=container-amd64
           cache-to: type=gha,mode=max,scope=container-amd64
       - name: Check non-root, read-only runtime and both document formats
@@ -65,6 +67,11 @@ jobs:
             --memory=1g --cpus=2 --network=none \
             --volume "$PWD/tests/fixtures:/fixtures:ro" \
             --entrypoint python send-to-remarkable:test - < scripts/container_smoke.py
+      - name: Fail on fixable HIGH or CRITICAL vulnerabilities
+        if: github.event_name == 'pull_request'
+        run: |
+          docker save --output "$RUNNER_TEMP/image.tar" send-to-remarkable:test
+          scripts/scan-image.sh "$RUNNER_TEMP/image.tar"
 
   publish:
     name: Publish release image
@@ -123,12 +130,24 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
           IMAGE_VERSION: ${{ steps.meta.outputs.version }}
         run: test "$IMAGE_VERSION" = "${RELEASE_TAG#v}"
+      - name: Refuse to overwrite a published version
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}:${{ steps.meta.outputs.version }}
+        run: |
+          if output=$(docker buildx imagetools inspect "$IMAGE" 2>&1); then
+            echo "$IMAGE already exists. Release a new version instead." >&2
+            exit 1
+          elif [[ "$output" != *'not found'* ]]; then
+            echo "Could not check whether $IMAGE exists: $output" >&2
+            exit 1
+          fi
       - name: Build and push amd64 and arm64 images
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          no-cache-filters: runtime
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: |

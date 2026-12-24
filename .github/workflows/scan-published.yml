@@ -1,0 +1,28 @@
+name: Scan published image
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Scan latest (${{ matrix.platform }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fail on fixable HIGH or CRITICAL vulnerabilities
+        env:
+          REPOSITORY: ${{ github.repository }}
+          PLATFORM: ${{ matrix.platform }}
+        run: scripts/scan-image.sh "ghcr.io/${REPOSITORY,,}:latest" "$PLATFORM"
